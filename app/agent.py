@@ -3,6 +3,7 @@ from dotenv import load_dotenv
 from openai import AsyncOpenAI
 from app.tools import REGISTRY
 from app.audit import log_step
+from app.resilience import call_safe
 
 load_dotenv()
 MAX_ITERS = 8
@@ -61,10 +62,7 @@ async def run_agent(task: str, max_iters: int = MAX_ITERS):
             log_step(run_id, step, thought, action, args, "PENDING APPROVAL", tokens)
             return {"run_id": run_id, "status": "waiting_approval"}
         else:
-            try:
-                obs = await tool.fn(**args)
-            except Exception as e:                          # errors become observations
-                obs = f"ERROR: {e}"
+            obs = await call_safe(tool, args)               # errors become observations
         ctx[action] = obs
         log_step(run_id, step, thought, action, args, obs, tokens)
         messages.append({"role": "assistant", "content": json.dumps(d)})
