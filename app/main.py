@@ -1,6 +1,6 @@
-from fastapi import FastAPI, HTTPException
+﻿from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
-from app import store
+from app import store, guards, ratelimit
 from app.agent import run_agent, resume_run
 
 app = FastAPI(title="Refund Agent")
@@ -13,6 +13,11 @@ class RunRequest(BaseModel):
 
 @app.post("/runs")
 async def create_run(req: RunRequest):
+    ok, reason = guards.check_input(req.message)
+    if not ok:
+        raise HTTPException(status_code=400, detail=reason)
+    if not ratelimit.allow(req.user_id):
+        raise HTTPException(status_code=429, detail="rate limit: max 5 agent runs per user per hour")
     return await run_agent(req.message, user_id=req.user_id)
 
 
