@@ -6,10 +6,10 @@
         try:
             result = await tool.fn(**args)
             if attempt > 0:
-                print(f"    {tool.name}: retry {attempt} succeeded")
+                print("    " + tool.name + ": retry " + str(attempt) + " succeeded")
             return result
         except Exception as e:
-            last_error = f"{type(e).__name__}: {e}"
+            last_error = type(e).__name__ + ": " + str(e)
             if attempt < max_retries:
-                print(f"    Tool failed: {e} -> retry {attempt + 1}")
-    return f"ERROR: {last_error} (gave up after {max_retries} retries)"
+                print("    Tool failed: " + str(e) + " -> retry " + str(attempt + 1))
+    return "ERROR: " + last_error + " (gave up after " + str(max_retries) + " retries)"
