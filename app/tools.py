@@ -1,9 +1,12 @@
 import asyncio
+import random                       # NEW
 from dataclasses import dataclass
 from typing import Callable
 from app.data import ORDERS, CUSTOMERS
 
-LATENCY = 1.0  # simulated API delay; used for the Task 2 timing demo
+LATENCY = 1.0                       # simulated API delay
+FLAKY = False                       # NEW: the Task 2 demo switches this on
+FAIL_RATE = 0.5                     # NEW: chance of failure when FLAKY is on
 
 @dataclass
 class Tool:
@@ -29,6 +32,8 @@ async def get_order(order_id: int):
 @register("get_customer", "Fetch customer details", {"customer_id": "int"}, "READ")
 async def get_customer(customer_id: int):
     await asyncio.sleep(LATENCY)
+    if FLAKY and random.random() < FAIL_RATE:
+        raise TimeoutError("timeout")
     return CUSTOMERS[customer_id]
 
 @register("check_policy", "Check refund eligibility (30 days, max 5000)", {"order_id": "int"}, "READ")
